@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -26,9 +26,13 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageReference Include="System.Management" Version="11.0.0" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
-    <PackageReference Include="WPF-UI.Tray" Version="4.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Go2HDR.Core\Go2HDR.Core.csproj" />
+    <!-- Builds the agent next to the window, so a debug run starts it from the same folder. -->
+    <ProjectReference Include="Go2HDR.Agent\Go2HDR.Agent.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -37,9 +41,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="Go2HDR.Tests\**\*.cs" />
-    <EmbeddedResource Remove="Go2HDR.Tests\**\*" />
-    <None Remove="Go2HDR.Tests\**\*" />
+    <!-- The core library, the agent and the tests live in subfolders with their own projects. -->
+    <Compile Remove="Go2HDR.*\**\*.cs" />
+    <EmbeddedResource Remove="Go2HDR.*\**\*" />
+    <None Remove="Go2HDR.*\**\*" />
+    <Page Remove="Go2HDR.*\**\*" />
   </ItemGroup>
 
 </Project>

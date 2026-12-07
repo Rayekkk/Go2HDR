@@ -46,4 +46,25 @@ public class SettingsServiceTests
         Assert.Equal(42, settings.CurvePoints[0].Brightness);
         Assert.Equal(100, settings.CurvePoints[^1].Brightness);
     }
+
+    // The file as written before the window and the agent were split: the curve must load, not as zeros.
+    [Fact]
+    public void SettingsJson_ReadsFilesFromEarlierVersions()
+    {
+        const string json = """
+            {
+              "CurvePoints": [ { "Nits": 80, "Brightness": 47, "SdrValue": 0 }, { "Nits": 480, "Brightness": 100, "SdrValue": 100 } ],
+              "MinimizeToTray": true,
+              "StartMinimized": false,
+              "MinimumBrightness": 47,
+              "IsEnabled": false
+            }
+            """;
+
+        AppSettings settings = System.Text.Json.JsonSerializer.Deserialize(json, SettingsJson.Default.AppSettings)!;
+
+        Assert.Equal([47d, 100d], settings.CurvePoints.Select(point => point.Brightness));
+        Assert.Equal([0d, 100d], settings.CurvePoints.Select(point => point.SdrValue));
+        Assert.False(settings.IsEnabled);
+    }
 }

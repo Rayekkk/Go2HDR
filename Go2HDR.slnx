@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="Go2HDR.csproj" />
+  <Project Path="Go2HDR.Core/Go2HDR.Core.csproj" />
+  <Project Path="Go2HDR.Agent/Go2HDR.Agent.csproj" />
   <Project Path="Go2HDR.Tests/Go2HDR.Tests.csproj" />
 </Solution>

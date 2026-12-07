@@ -40,28 +40,6 @@
                     </StackPanel>
                 </v:RowPanel>
             </Border>
-            <Border Style="{StaticResource SettingRow}">
-                <v:RowPanel>
-                    <ui:ToggleSwitch DockPanel.Dock="Right" VerticalAlignment="Center" IsChecked="{Binding MinimizeToTray}"
-                                     AutomationProperties.Name="Minimize to tray" />
-                    <TextBlock Text="&#xE921;" Style="{StaticResource Icon}" Margin="0,0,16,0" />
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Minimize to tray" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Text="When closing the window, minimize to the system tray instead of exiting." Style="{StaticResource Secondary}" />
-                    </StackPanel>
-                </v:RowPanel>
-            </Border>
-            <Border Style="{StaticResource SettingRow}">
-                <v:RowPanel>
-                    <ui:ToggleSwitch DockPanel.Dock="Right" VerticalAlignment="Center" IsChecked="{Binding StartMinimized}"
-                                     AutomationProperties.Name="Start minimized" />
-                    <TextBlock Text="&#xE7C4;" Style="{StaticResource Icon}" Margin="0,0,16,0" />
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Start minimized" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Text="Launch Go2HDR directly to the system tray without showing the window." Style="{StaticResource Secondary}" />
-                    </StackPanel>
-                </v:RowPanel>
-            </Border>
 
             <TextBlock Text="Updates" Style="{StaticResource SectionHeader}" />
             <Border Style="{StaticResource SettingRow}">

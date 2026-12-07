@@ -10,8 +10,6 @@ public partial class SettingsViewModel : ObservableObject
     private readonly AutostartService _autostart;
     private readonly UpdateService _updateService;
 
-    [ObservableProperty] private bool _minimizeToTray;
-    [ObservableProperty] private bool _startMinimized;
     [ObservableProperty] private int _selectedThemeIndex;
     [ObservableProperty] private bool _autostartInstalled;
     [ObservableProperty] private string _autostartStatusText = "";
@@ -44,8 +42,6 @@ public partial class SettingsViewModel : ObservableObject
         _updateService = updateService;
         _updateService.CheckCompleted += OnUpdateCheckCompleted;
 
-        _minimizeToTray = settings.Current.MinimizeToTray;
-        _startMinimized = settings.Current.StartMinimized;
         _selectedThemeIndex = settings.Current.Theme switch { "Light" => 1, "Dark" => 2, _ => 0 };
         _autostartInstalled = settings.Current.StartWithWindows;
         _autostartStatusText = "Checking autostart status...";
@@ -55,8 +51,6 @@ public partial class SettingsViewModel : ObservableObject
         _ = RefreshAutostartAsync();
     }
 
-    partial void OnMinimizeToTrayChanged(bool value) => Save();
-    partial void OnStartMinimizedChanged(bool value) => Save();
     partial void OnCheckUpdatesOnStartupChanged(bool value) => Save();
 
     partial void OnSelectedThemeIndexChanged(int value)
@@ -243,8 +237,6 @@ public partial class SettingsViewModel : ObservableObject
 
     private void Save()
     {
-        _settings.Current.MinimizeToTray = MinimizeToTray;
-        _settings.Current.StartMinimized = StartMinimized;
         _settings.Current.StartWithWindows = AutostartInstalled;
         _settings.Current.CheckUpdatesOnStartup = CheckUpdatesOnStartup;
         _settings.Save();

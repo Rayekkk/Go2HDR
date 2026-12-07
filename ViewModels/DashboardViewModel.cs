@@ -10,7 +10,7 @@ namespace Go2HDR.ViewModels;
 
 public partial class DashboardViewModel : ObservableObject
 {
-    private readonly HdrService _hdr;
+    private readonly AgentLink _hdr;
     private readonly SettingsService _settings;
     private readonly SdrCurveViewModel _curve;
 
@@ -87,8 +87,7 @@ public partial class DashboardViewModel : ObservableObject
         ? _curve.CurvePoints.FirstOrDefault(p => (int)Math.Round(p.Brightness) == CurrentBrightness)
         : null;
 
-    public DashboardViewModel(HdrService hdr, BrightnessService brightness,
-                               SettingsService settings, SdrCurveViewModel curve,
+    public DashboardViewModel(AgentLink hdr, SettingsService settings, SdrCurveViewModel curve,
                                UpdateService update)
     {
         _hdr = hdr;
@@ -110,15 +109,12 @@ public partial class DashboardViewModel : ObservableObject
 #pragma warning disable MVVMTK0034
         _isHdrActive = hdr.IsHdrActive;
         _isHdrStateAvailable = hdr.IsStateAvailable;
-        if (_isHdrActive)
+        if (_isHdrActive && hdr.Brightness is { } b)
         {
-            if (brightness.TryGetCurrentBrightness(out byte b))
-            {
-                _hasBrightnessReading = true;
-                _currentBrightness = b;
-                _currentSdrValue = settings.GetSdrValue(b);
-                _currentNits = SettingsService.SdrValueToNits(_currentSdrValue);
-            }
+            _hasBrightnessReading = true;
+            _currentBrightness = b;
+            _currentSdrValue = settings.GetSdrValue(b);
+            _currentNits = SettingsService.SdrValueToNits(_currentSdrValue);
         }
 
         // Catch the case where CheckAsync ran and completed before this VM was constructed.

@@ -27,9 +27,10 @@ Go2HDR runs in the background and continuously monitors your screen brightness. 
 - **Import / Export curve** — save and restore custom SDR curves as JSON presets
 - **Live dashboard** — shows current brightness, SDR level, and luminance at a glance
 - **Update notifications** — optional startup check; shows a banner on the Overview page when a new version is available
-- **System tray** — runs quietly in the background; double-click the tray icon to restore
+- **Small background agent** — a NativeAOT tray agent (~6 MB of memory) does the work; the settings window runs only while it is open
+- **Works in the Xbox full screen experience** — the agent needs no tray; starting Go2HDR from the Xbox library opens the settings window
 - **Autostart with Windows** — optional, toggled from the Settings page
-- **Minimize to tray** — closing the window keeps it running; fully exits from the tray menu
+- **Tray icon** — click it to open the settings; Exit in its menu closes the window and the agent
 - **Fluent design UI** — built with WPF-UI 4.3, respects your Windows accent colour and theme
 
 ---
@@ -113,9 +114,14 @@ raw    = nits × 1000 / 80
 
 Where `sdrLevel` is a 0–100 value read from the user-configured brightness curve.
 
+### Two processes
+
+- **Go2HDRAgent.exe** — the tray agent, started at login. It watches HDR and brightness, applies the SDR white level and shows the tray icon. Plain Win32 and NativeAOT, so it stays at a few MB.
+- **Go2HDR.exe** — the settings window (WPF-UI). It starts the agent when it is not running, shows its live state over a named pipe and tells it to reload after every saved change. Closing the window ends only the window.
+
 ### Brightness detection
 
-Screen brightness changes are detected via WMI (`WmiMonitorBrightness`). An event watcher fires immediately when the display driver reports a change — no polling delay.
+The agent registers for Windows power-setting notifications: the panel's current brightness (`GUID_VIDEO_CURRENT_MONITOR_BRIGHTNESS`) and, on PCs without one, the power plan's brightness. Windows sends the current value at registration and every change after it — no polling.
 
 ### HDR state detection
 
@@ -132,16 +138,17 @@ The SDR Curve page lets you define a piecewise linear mapping from screen bright
 ```
 Go2HDR/
 ├── Assets/                  Icons and images
+├── Go2HDR.Agent/            Tray agent (NativeAOT): hidden window, tray icon, power notifications, status pipe
+├── Go2HDR.Core/             Shared by the agent and the window (AOT-safe)
+│   ├── Models/              AppSettings, CurvePoint
+│   └── Services/            AgentPipe (protocol), AutostartService (Task Scheduler), DisplayConfigService
+│                            (HDR detection + SDR apply), HdrService, SettingsService (JSON + curve interpolation)
+├── Go2HDR.Tests/            xUnit tests
 ├── Installer/               Inno Setup script and build output
-├── Models/                  AppSettings, CurvePoint
 ├── Properties/PublishProfiles/  dotnet publish profile (win-x64)
 ├── Themes/Shared.xaml       House styles on top of WPF-UI (cards, setting rows, nav rail)
 ├── Services/
-│   ├── AutostartService     Windows registry autostart
-│   ├── BrightnessService    WMI brightness watcher
-│   ├── DisplayConfigService DisplayConfig P/Invoke (HDR detection + SDR apply)
-│   ├── HdrService           Coordinator: WM_DISPLAYCHANGE events, SDR refresh
-│   ├── SettingsService      JSON persistence + curve interpolation
+│   ├── AgentLink            The window's connection to the agent
 │   └── UpdateService        GitHub releases update check
 ├── ViewModels/              MVVM ViewModels (CommunityToolkit.Mvvm)
 ├── Views/

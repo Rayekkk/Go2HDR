@@ -9,6 +9,7 @@ Set-StrictMode -Version Latest
 
 $projectRoot = $PSScriptRoot
 $projectFile = Join-Path $projectRoot "Go2HDR.csproj"
+$agentProject = Join-Path $projectRoot "Go2HDR.Agent\Go2HDR.Agent.csproj"
 $publishDir = Join-Path $projectRoot "obj\InstallerPublish"
 $artifactsDir = Join-Path $projectRoot "obj\InstallerArtifacts"
 $installerDir = Join-Path $projectRoot "Installer"
@@ -45,6 +46,19 @@ dotnet publish $projectFile `
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish failed with exit code $LASTEXITCODE."
 }
+
+# The window's publish brings the agent along as a managed copy; the installed agent is the NativeAOT build.
+Write-Host "Publishing the tray agent (NativeAOT)..."
+Get-ChildItem -LiteralPath $publishDir -Filter "Go2HDRAgent.*" | Remove-Item -Force
+$agentPublishDir = Join-Path $resolvedArtifacts "agent"
+dotnet publish $agentProject `
+    --configuration $Configuration `
+    --runtime win-x64 `
+    --output $agentPublishDir
+if ($LASTEXITCODE -ne 0) {
+    throw "dotnet publish of the agent failed with exit code $LASTEXITCODE."
+}
+Copy-Item -LiteralPath (Join-Path $agentPublishDir "Go2HDRAgent.exe") -Destination $publishDir
 
 $iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
 if ($null -eq $iscc) {

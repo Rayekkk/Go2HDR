@@ -2,14 +2,29 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Go2HDR.Models;
 
-public partial class CurvePoint : ObservableObject
+// Written out instead of [ObservableProperty]: the settings JSON is source-generated for the NativeAOT agent, and
+// that generator cannot see properties another generator adds (they would load as 0).
+public class CurvePoint : ObservableObject
 {
-    [ObservableProperty] private double _brightness;
-    [ObservableProperty] private double _sdrValue;
+    private double _brightness;
+    private double _sdrValue;
+
+    public double Brightness
+    {
+        get => _brightness;
+        set => SetProperty(ref _brightness, value);
+    }
+
+    public double SdrValue
+    {
+        get => _sdrValue;
+        set
+        {
+            if (SetProperty(ref _sdrValue, value)) OnPropertyChanged(nameof(Nits));
+        }
+    }
 
     public int Nits => 80 + (int)SdrValue * 4;
-
-    partial void OnSdrValueChanged(double value) => OnPropertyChanged(nameof(Nits));
 
     public CurvePoint() { }
     public CurvePoint(double brightness, double sdrValue) { _brightness = brightness; _sdrValue = sdrValue; }
@@ -22,8 +37,6 @@ public class AppSettings
     public const int DefaultMinimumBrightness = 47;
 
     public List<CurvePoint> CurvePoints { get; set; } = DefaultCurve();
-    public bool MinimizeToTray { get; set; } = true;
-    public bool StartMinimized { get; set; }
     public bool StartWithWindows { get; set; }
     public string Theme { get; set; } = "System";
     public int MinimumBrightness { get; set; } = DefaultMinimumBrightness;

@@ -11,16 +11,10 @@ public class SettingsService
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Go2HDR", "settings.json");
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.Never
-    };
 
     public AppSettings Current { get; private set; } = new();
 
     // Sorted snapshot — rebuilt lazily after every Load/Save, used by hot-path GetSdrValue.
-    // volatile so writes from Save() (UI thread) are immediately visible to WMI thread.
     private volatile CurvePoint[]? _sortedPoints;
 
     public void Load()
@@ -30,7 +24,7 @@ public class SettingsService
             if (File.Exists(SettingsPath))
             {
                 var json = File.ReadAllText(SettingsPath);
-                Current = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
+                Current = JsonSerializer.Deserialize(json, SettingsJson.Default.AppSettings) ?? new AppSettings();
             }
             Normalize(Current);
         }
@@ -53,7 +47,7 @@ public class SettingsService
         {
             Normalize(Current);
             Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
-            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(Current, JsonOptions));
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(Current, SettingsJson.Default.AppSettings));
             if (File.Exists(SettingsPath))
                 File.Replace(temporaryPath, SettingsPath, null);
             else
@@ -141,3 +135,9 @@ public class SettingsService
         }
     }
 }
+
+// Source-generated, so the NativeAOT agent reads the same file without reflection. Settings the agent does not know
+// (e.g. MinimizeToTray from before the split) are skipped on read.
+[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSerializable(typeof(AppSettings))]
+internal sealed partial class SettingsJson : JsonSerializerContext;

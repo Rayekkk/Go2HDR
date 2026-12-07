@@ -18,3 +18,5 @@ jobs:
       - run: dotnet restore Go2HDR.slnx
       - run: dotnet build Go2HDR.slnx --configuration Release --no-restore
       - run: dotnet test --project Go2HDR.Tests/Go2HDR.Tests.csproj --configuration Release --no-build
+      # The agent ships as NativeAOT; this fails on AOT warnings the normal build cannot see.
+      - run: dotnet publish Go2HDR.Agent/Go2HDR.Agent.csproj --configuration Release --runtime win-x64

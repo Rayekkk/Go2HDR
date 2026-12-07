@@ -2,6 +2,8 @@ using Go2HDR.Services;
 using Go2HDR.ViewModels;
 using Go2HDR.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
@@ -37,17 +39,17 @@ public partial class App : Application
 
     private void StartupCore(StartupEventArgs e)
     {
-        _mutex = new Mutex(true, "Go2HDR_SingleInstance", out bool isNew);
-        if (!isNew) { Shutdown(); return; }
+        // One settings window per session: a second start (the tray icon, the Start menu, the Xbox library)
+        // brings the first one to the front.
+        _mutex = new Mutex(true, @"Local\Go2HDR.Window", out bool isNew);
+        if (!isNew) { BringOtherWindow(); Shutdown(); return; }
         _ownsMutex = true;
 
         var sc = new ServiceCollection();
         sc.AddSingleton<SettingsService>();
-        sc.AddSingleton<DisplayConfigService>();
-        sc.AddSingleton<BrightnessService>();
         sc.AddSingleton<AutostartService>();
         sc.AddSingleton<UpdateService>();
-        sc.AddSingleton<HdrService>();
+        sc.AddSingleton<AgentLink>();
         sc.AddSingleton<DashboardViewModel>();
         sc.AddSingleton<SdrCurveViewModel>();
         sc.AddSingleton<SettingsViewModel>();
@@ -63,31 +65,43 @@ public partial class App : Application
 
         Theme.Load(this, settings.Current.Theme);
 
-        _ = Services.GetRequiredService<AutostartService>().SyncPathAsync();
-
-        var hdr = Services.GetRequiredService<HdrService>();
-        hdr.Start();
+        // The agent does the work; this window only shows and edits. Starts the agent if it is not running.
+        Services.GetRequiredService<AgentLink>().Start();
 
         // A newer version shows as a banner on the Overview page (DashboardViewModel).
         if (settings.Current.CheckUpdatesOnStartup)
             _ = Services.GetRequiredService<UpdateService>().CheckAsync();
 
-        var window = Services.GetRequiredService<MainWindow>();
-
-        if (settings.Current.StartMinimized)
-        {
-            window.ShowInTaskbar = false;
-            window.WindowState = WindowState.Minimized;
-            window.Show();
-            window.Hide();
-        }
-        else
-        {
-            window.Show();
-        }
+        Services.GetRequiredService<MainWindow>().Show();
 
         base.OnStartup(e);
     }
+
+    private static void BringOtherWindow()
+    {
+        using var self = Process.GetCurrentProcess();
+        foreach (var other in Process.GetProcessesByName(self.ProcessName))
+        {
+            using (other)
+            {
+                nint window = other.Id == self.Id ? 0 : other.MainWindowHandle;
+                if (window == 0) continue;
+                _ = ShowWindow(window, SwRestore);
+                _ = SetForegroundWindow(window);
+                return;
+            }
+        }
+    }
+
+    private const int SwRestore = 9;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(nint window, int command);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(nint window);
 
     protected override void OnExit(ExitEventArgs e)
     {

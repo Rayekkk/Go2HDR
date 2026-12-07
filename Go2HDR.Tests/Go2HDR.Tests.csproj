@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -17,5 +17,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Go2HDR.csproj" />
+    <ProjectReference Include="..\Go2HDR.Core\Go2HDR.Core.csproj" />
   </ItemGroup>
 </Project>

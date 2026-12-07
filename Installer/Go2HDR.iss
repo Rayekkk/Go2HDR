@@ -4,6 +4,7 @@
 #endif
 #define AppPublisher "Go2HDR"
 #define AppExeName   "Go2HDR.exe"
+#define AgentExeName "Go2HDRAgent.exe"
 #ifndef SourceDir
   #define SourceDir "..\bin\Publish"
 #endif
@@ -30,7 +31,6 @@ UninstallDisplayIcon={app}\{#AppExeName}
 MinVersion=10.0.26100
 CloseApplications=yes
 RestartApplications=no
-AppMutex=Go2HDR_SingleInstance
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -47,12 +47,19 @@ Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Name: "{commondesktop}\{#AppName}";   Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppExeName}"; Description: "Launch {#AppName}"; \
+; The agent always starts (also on a silent update): it does the work, and it moves an autostart task of an earlier
+; version from the window to itself.
+Filename: "{app}\{#AgentExeName}"; Flags: nowait runasoriginaluser
+Filename: "{app}\{#AppExeName}"; Description: "Open {#AppName}"; \
   Flags: nowait postinstall skipifsilent runasoriginaluser
+
+[UninstallRun]
+; Removes the tray icon cleanly before the files go.
+Filename: "{app}\{#AgentExeName}"; Parameters: "--exit"; Flags: runhidden skipifdoesntexist; RunOnceId: "CloseAgent"
 
 [Code]
 
-// WinAPI — detect running instance via the app's named mutex.
+// WinAPI — detect a running agent or window (or a version before the split) via their named mutexes.
 function OpenMutex(dwDesiredAccess: DWORD; bInheritHandle: BOOL;
   lpName: String): THandle;
   external 'OpenMutexW@kernel32.dll stdcall';
@@ -64,7 +71,9 @@ var
   Handle: THandle;
 begin
   // SYNCHRONIZE = $00100000; just checks existence, does not wait.
-  Handle := OpenMutex($00100000, False, 'Go2HDR_SingleInstance');
+  Handle := OpenMutex($00100000, False, 'Local\Go2HDR.Agent');
+  if Handle = 0 then Handle := OpenMutex($00100000, False, 'Local\Go2HDR.Window');
+  if Handle = 0 then Handle := OpenMutex($00100000, False, 'Go2HDR_SingleInstance');
   Result := Handle <> 0;
   if Result then CloseHandle(Handle);
 end;
@@ -85,7 +94,7 @@ begin
     mbConfirmation, MB_YESNO) of
     IDYES:
       begin
-        Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#AppExeName}', '',
+        Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#AppExeName} /IM {#AgentExeName}', '',
              SW_HIDE, ewWaitUntilTerminated, ResultCode);
         Sleep(1000);
       end;

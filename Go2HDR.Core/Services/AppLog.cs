@@ -2,14 +2,14 @@ using System.IO;
 
 namespace Go2HDR.Services;
 
-internal static class AppLog
+public static class AppLog
 {
     private static readonly object Sync = new();
     private const long MaximumLogBytes = 1_048_576;
 
-    internal static readonly string Path = System.IO.Path.Combine(
+    public static readonly string Path = System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Go2HDR", "crash.log");
+        "Go2HDR", AppDomain.CurrentDomain.FriendlyName.EndsWith("Agent", StringComparison.Ordinal) ? "agent.log" : "crash.log");
 
     public static void Write(string message, Exception? exception = null)
     {

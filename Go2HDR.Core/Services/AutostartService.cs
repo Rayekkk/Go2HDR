@@ -18,8 +18,8 @@ public sealed class AutostartService
     private static readonly TimeSpan QueryTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan ChangeTimeout = TimeSpan.FromSeconds(20);
 
-    private static string ExePath => Environment.ProcessPath
-        ?? throw new InvalidOperationException("The current executable path is unavailable.");
+    // Autostart runs the tray agent, which sits next to the settings window.
+    private static string ExePath => Path.Combine(AppContext.BaseDirectory, AgentPipe.AgentExe);
 
     public async Task<bool?> IsInstalledAsync(CancellationToken cancellationToken = default)
     {

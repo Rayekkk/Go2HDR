@@ -85,7 +85,7 @@
 
             <ui:InfoBar Severity="Informational" IsOpen="True" IsClosable="False" Margin="0,12,0,0"
                         Title="How it works"
-                        Message="HDR state is detected instantly via Windows display events. When HDR is active, screen brightness is read via WMI and mapped to the SDR white level using your custom curve." />
+                        Message="A small background agent follows HDR and screen brightness through Windows notifications and maps the brightness to the SDR white level using your curve. It keeps working when this window is closed; Exit in its tray menu stops it." />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

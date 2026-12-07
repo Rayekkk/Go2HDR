@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The tray agent: does all the work in the background and stays small (NativeAOT, plain Win32, no WPF).
+       Publish with -r win-x64; a normal build runs on the shared runtime for debugging. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>Go2HDRAgent</AssemblyName>
+    <RootNamespace>Go2HDR.Agent</RootNamespace>
+    <ApplicationIcon>..\Assets\Go2HDR.ico</ApplicationIcon>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <Version>2.1.2</Version>
+    <Product>Go2HDR</Product>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CA1822;CA1859</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Go2HDR.Core\Go2HDR.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The GC sizes gen0 from the CPU cache, so even a quiet process can hold tens of MB of garbage. -->
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="4194304" />
+  </ItemGroup>
+
+</Project>

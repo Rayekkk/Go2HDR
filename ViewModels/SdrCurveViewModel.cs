@@ -44,7 +44,7 @@ public partial class SdrCurveViewModel : ObservableObject
         ? CurvePoints.FirstOrDefault(p => (int)Math.Round(p.Brightness) == CurrentBrightness)
         : null;
 
-    public SdrCurveViewModel(SettingsService settings, HdrService hdr, BrightnessService brightness)
+    public SdrCurveViewModel(SettingsService settings, AgentLink hdr)
     {
         _settings = settings;
         _saveDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
@@ -57,7 +57,7 @@ public partial class SdrCurveViewModel : ObservableObject
         _minimumBrightness = _settings.Current.MinimumBrightness;
         _pendingMinBrightness = _settings.Current.MinimumBrightness;
         _isHdrActive = hdr.IsHdrActive;
-        if (_isHdrActive && brightness.TryGetCurrentBrightness(out byte currentBrightness))
+        if (_isHdrActive && hdr.Brightness is { } currentBrightness)
             _currentBrightness = currentBrightness;
 #pragma warning restore MVVMTK0034
         LoadFromSettings();
