@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Release"
@@ -12,7 +12,6 @@ $projectFile = Join-Path $projectRoot "Go2HDR.csproj"
 $publishDir = Join-Path $projectRoot "obj\InstallerPublish"
 $artifactsDir = Join-Path $projectRoot "obj\InstallerArtifacts"
 $installerDir = Join-Path $projectRoot "Installer"
-$redistPath = Join-Path $installerDir "redist\VC_redist.x64.exe"
 $installerScript = Join-Path $installerDir "Go2HDR.iss"
 $projectXml = [xml](Get-Content -LiteralPath $projectFile -Raw)
 $appVersion = [string]$projectXml.Project.PropertyGroup.Version
@@ -29,31 +28,6 @@ if (-not $resolvedPublish.StartsWith($resolvedRoot, [System.StringComparison]::O
 if (-not $resolvedArtifacts.StartsWith($resolvedRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
     throw "Refusing to clean an artifacts directory outside the project: $resolvedArtifacts"
 }
-
-function Assert-MicrosoftSignature([string]$Path) {
-    $signature = Get-AuthenticodeSignature -LiteralPath $Path
-    if ($signature.Status -ne [System.Management.Automation.SignatureStatus]::Valid -or
-        $null -eq $signature.SignerCertificate -or
-        $signature.SignerCertificate.Subject -notmatch '(^|, )CN=Microsoft Corporation(,|$)') {
-        throw "The Visual C++ redistributable does not have a valid Microsoft signature: $Path"
-    }
-}
-
-if (-not (Test-Path -LiteralPath $redistPath)) {
-    $redistDirectory = Split-Path $redistPath
-    $downloadPath = $redistPath + ".download"
-    New-Item -ItemType Directory -Path $redistDirectory -Force | Out-Null
-    Write-Host "Downloading the Microsoft Visual C++ 2015-2022 x64 redistributable..."
-    try {
-        Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/VC_redist.x64.exe" -OutFile $downloadPath
-        Assert-MicrosoftSignature $downloadPath
-        Move-Item -LiteralPath $downloadPath -Destination $redistPath -Force
-    }
-    finally {
-        Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
-    }
-}
-Assert-MicrosoftSignature $redistPath
 
 Write-Host "Publishing Go2HDR ($Configuration)..."
 if (Test-Path -LiteralPath $resolvedPublish) {
@@ -75,6 +49,8 @@ if ($LASTEXITCODE -ne 0) {
 $iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
 if ($null -eq $iscc) {
     $knownPaths = @(
+        (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 7\ISCC.exe"),
+        (Join-Path $env:ProgramFiles "Inno Setup 7\ISCC.exe"),
         (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe"),
         (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"),
         (Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe")
@@ -85,7 +61,7 @@ if ($null -eq $iscc) {
 }
 
 if ([string]::IsNullOrWhiteSpace($isccPath)) {
-    throw "Inno Setup 6 was not found. Install it and run this script again."
+    throw "Inno Setup was not found. Install Inno Setup 7 (winget install JRSoftware.InnoSetup.7) and run this script again."
 }
 Write-Host "Building the installer..."
 $outputPath = Join-Path $installerDir "Output\Go2HDR-Setup-$appVersion.exe"

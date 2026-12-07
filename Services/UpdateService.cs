@@ -18,12 +18,10 @@ public sealed class UpdateService : IDisposable
     private readonly CancellationTokenSource _shutdown = new();
     private Task<UpdateResult?>? _inFlight;
     private bool _disposed;
-    private volatile bool _isRunning;
 
     public UpdateResult? LastResult { get; private set; }
-    public bool IsRunning => _isRunning;
 
-    // Fired at most once per session to avoid repeat toasts on manual re-checks.
+    // Fired at most once per session, so a manual re-check does not announce the same version again.
     public event Action<UpdateResult>? NewVersionFound;
     public event Action<UpdateResult?>? CheckCompleted;
     private bool _notifiedThisSession;
@@ -52,7 +50,6 @@ public sealed class UpdateService : IDisposable
 
     private async Task<UpdateResult?> CheckCoreAsync(CancellationToken cancellationToken)
     {
-        _isRunning = true;
         UpdateResult? result = null;
         try
         {
@@ -83,7 +80,6 @@ public sealed class UpdateService : IDisposable
         }
         finally
         {
-            _isRunning = false;
             try
             {
                 CheckCompleted?.Invoke(result);

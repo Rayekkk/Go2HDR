@@ -40,7 +40,6 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 
 [Files]
 Source: "{#SourceDir}\*";           DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "redist\VC_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
 Name: "{group}\{#AppName}";           Filename: "{app}\{#AppExeName}"
@@ -48,9 +47,6 @@ Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Name: "{commondesktop}\{#AppName}";   Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{tmp}\VC_redist.x64.exe"; Parameters: "/install /quiet /norestart"; \
-  StatusMsg: "Installing Visual C++ Runtime..."; Check: VCRedistNeedsInstall; \
-  Flags: waituntilterminated
 Filename: "{app}\{#AppExeName}"; Description: "Launch {#AppName}"; \
   Flags: nowait postinstall skipifsilent runasoriginaluser
 
@@ -98,7 +94,7 @@ begin
   end;
 end;
 
-// After uninstall: remove autostart and toast-notification AUMID registry entries.
+// After uninstall: remove autostart and the toast AUMID key that versions up to 2.1.2 registered.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   ResultCode: Integer;
@@ -113,14 +109,4 @@ begin
     RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER,
       'SOFTWARE\Classes\AppUserModelId\Go2HDR.App');
   end;
-end;
-
-// VC++ check — used by [Run].
-function VCRedistNeedsInstall: Boolean;
-var
-  Installed: Cardinal;
-begin
-  Result := not (RegQueryDWordValue(HKLM,
-    'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64',
-    'Installed', Installed) and (Installed = 1));
 end;

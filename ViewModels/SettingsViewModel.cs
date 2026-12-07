@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Go2HDR.Services;
-using Wpf.Ui.Appearance;
 
 namespace Go2HDR.ViewModels;
 
@@ -65,19 +64,9 @@ public partial class SettingsViewModel : ObservableObject
         if ((uint)value >= (uint)Themes.Count) return;
         _settings.Current.Theme = Themes[value];
         Save();
-        ApplyTheme();
+        Theme.Apply(_settings.Current.Theme);
     }
 
-    private void ApplyTheme()
-    {
-        ApplicationThemeManager.Apply(_settings.Current.Theme switch
-        {
-            "Light" => ApplicationTheme.Light,
-            "Dark" => ApplicationTheme.Dark,
-            _ => ApplicationThemeManager.GetSystemTheme() == SystemTheme.Dark
-                    ? ApplicationTheme.Dark : ApplicationTheme.Light
-        });
-    }
 
     partial void OnAutostartInstalledChanged(bool value)
     {

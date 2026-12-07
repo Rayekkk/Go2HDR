@@ -34,6 +34,7 @@ public partial class DashboardViewModel : ObservableObject
             _settings.Save();
             OnPropertyChanged();
             OnPropertyChanged(nameof(StatusDescription));
+            OnPropertyChanged(nameof(StatusHeadline));
         }
     }
 
@@ -43,13 +44,20 @@ public partial class DashboardViewModel : ObservableObject
     public bool HasLiveReading => IsHdrStateAvailable && IsHdrActive && HasBrightnessReading;
     public string HdrStatusLabel => HdrVisualState switch
     {
-        BuiltInHdrState.Active => "Active",
-        BuiltInHdrState.Inactive => "Inactive",
-        _ => "Unavailable"
+        BuiltInHdrState.Active => "HDR active",
+        BuiltInHdrState.Inactive => "HDR off",
+        _ => "HDR unavailable"
     };
     public string BrightnessText => HasLiveReading ? $"{CurrentBrightness}%" : "—";
     public string SdrText => HasLiveReading ? $"{CurrentSdrValue}" : "—";
     public string NitsText => HasLiveReading ? $"{CurrentNits} nits" : "—";
+    public string StatusHeadline => !IsHdrStateAvailable
+        ? "Waiting for the display"
+        : !IsEnabled
+        ? "Go2HDR is paused"
+        : IsHdrActive
+            ? "SDR brightness follows the screen"
+            : "Waiting for HDR";
     public string StatusDescription => !IsHdrStateAvailable
         ? "The HDR display state is temporarily unavailable — Go2HDR will retry automatically."
         : !IsEnabled
@@ -149,6 +157,7 @@ public partial class DashboardViewModel : ObservableObject
         OnPropertyChanged(nameof(SdrText));
         OnPropertyChanged(nameof(NitsText));
         OnPropertyChanged(nameof(StatusDescription));
+        OnPropertyChanged(nameof(StatusHeadline));
         OnPropertyChanged(nameof(ActivePoint));
     }
 
@@ -161,6 +170,7 @@ public partial class DashboardViewModel : ObservableObject
         OnPropertyChanged(nameof(SdrText));
         OnPropertyChanged(nameof(NitsText));
         OnPropertyChanged(nameof(StatusDescription));
+        OnPropertyChanged(nameof(StatusHeadline));
         OnPropertyChanged(nameof(ActivePoint));
     }
 
@@ -171,6 +181,7 @@ public partial class DashboardViewModel : ObservableObject
         OnPropertyChanged(nameof(NitsText));
         OnPropertyChanged(nameof(HasLiveReading));
         OnPropertyChanged(nameof(StatusDescription));
+        OnPropertyChanged(nameof(StatusHeadline));
         OnPropertyChanged(nameof(ActivePoint));
     }
 

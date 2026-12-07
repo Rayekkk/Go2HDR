@@ -4,7 +4,7 @@ using System.Windows.Controls;
 
 namespace Go2HDR.Views.Pages;
 
-public partial class DashboardPage : Page
+public partial class DashboardPage : UserControl
 {
     public DashboardPage()
     {

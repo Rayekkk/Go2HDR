@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
-using Wpf.Ui.Appearance;
 
 namespace Go2HDR;
 
@@ -48,7 +47,6 @@ public partial class App : Application
         sc.AddSingleton<BrightnessService>();
         sc.AddSingleton<AutostartService>();
         sc.AddSingleton<UpdateService>();
-        sc.AddSingleton<NotificationService>();
         sc.AddSingleton<HdrService>();
         sc.AddSingleton<DashboardViewModel>();
         sc.AddSingleton<SdrCurveViewModel>();
@@ -63,20 +61,16 @@ public partial class App : Application
         var settings = Services.GetRequiredService<SettingsService>();
         settings.Load();
 
-        ApplyTheme(settings.Current.Theme);
+        Theme.Load(this, settings.Current.Theme);
 
         _ = Services.GetRequiredService<AutostartService>().SyncPathAsync();
 
         var hdr = Services.GetRequiredService<HdrService>();
         hdr.Start();
 
+        // A newer version shows as a banner on the Overview page (DashboardViewModel).
         if (settings.Current.CheckUpdatesOnStartup)
-        {
-            var notifySvc = Services.GetRequiredService<NotificationService>();
-            var updateSvc = Services.GetRequiredService<UpdateService>();
-            updateSvc.NewVersionFound += r => notifySvc.ShowUpdateAvailable(r.LatestVersion, r.ReleaseUri);
-            _ = updateSvc.CheckAsync();
-        }
+            _ = Services.GetRequiredService<UpdateService>().CheckAsync();
 
         var window = Services.GetRequiredService<MainWindow>();
 
@@ -107,16 +101,5 @@ public partial class App : Application
         _mutex?.Dispose();
         _mutex = null;
         base.OnExit(e);
-    }
-
-    private static void ApplyTheme(string theme)
-    {
-        ApplicationThemeManager.Apply(theme switch
-        {
-            "Light" => ApplicationTheme.Light,
-            "Dark" => ApplicationTheme.Dark,
-            _ => ApplicationThemeManager.GetSystemTheme() == SystemTheme.Dark
-                    ? ApplicationTheme.Dark : ApplicationTheme.Light
-        });
     }
 }

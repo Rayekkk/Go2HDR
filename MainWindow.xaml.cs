@@ -1,11 +1,9 @@
 using Go2HDR.Services;
+using Go2HDR.ViewModels;
 using Go2HDR.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Threading;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
@@ -28,13 +26,18 @@ public partial class MainWindow : FluentWindow
             display.InvalidateCache();
             App.Services.GetRequiredService<HdrService>().Poll(forceRefresh: true);
         };
-        SystemThemeWatcher.Watch(this);
-        Loaded += (_, _) =>
-        {
-            RootNavigation.SetServiceProvider(App.Services);
-            RootNavigation.Navigate(typeof(DashboardPage));
-        };
-        AddHandler(UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler(OnPreviewMouseWheel), handledEventsToo: true);
+        // The window follows a light/dark switch in Windows while it is open.
+        SystemThemeWatcher.Watch(this, Theme.Backdrop, updateAccents: true);
+        Rail.DataContext = App.Services.GetRequiredService<DashboardViewModel>();
+        Loaded += (_, _) => NavOverview.IsChecked = true;
+    }
+
+    private void OnNavChecked(object sender, RoutedEventArgs e)
+    {
+        // The pages are singletons, so each keeps its state between visits.
+        PageHost.Content = sender == NavCurve ? App.Services.GetRequiredService<SdrCurvePage>()
+            : sender == NavSettings ? App.Services.GetRequiredService<SettingsPage>()
+            : App.Services.GetRequiredService<DashboardPage>();
     }
 
     private const int WM_DISPLAYCHANGE = 0x007E;
@@ -72,28 +75,6 @@ public partial class MainWindow : FluentWindow
         _displayRefreshTimer.Stop();
         _displayRefreshTimer.Interval = delay;
         _displayRefreshTimer.Start();
-    }
-
-    private void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
-    {
-        if (e.OriginalSource is not DependencyObject src) return;
-
-        var sv = FindScrollableViewer(src);
-        if (sv == null) return;
-
-        sv.ScrollToVerticalOffset(sv.VerticalOffset - e.Delta / 2.0);
-        e.Handled = true;
-    }
-
-    private static ScrollViewer? FindScrollableViewer(DependencyObject src)
-    {
-        var el = VisualTreeHelper.GetParent(src);
-        while (el != null)
-        {
-            if (el is ScrollViewer sv && sv.ScrollableHeight > 0) return sv;
-            el = VisualTreeHelper.GetParent(el);
-        }
-        return null;
     }
 
     private void OnStateChanged(object? sender, EventArgs e)

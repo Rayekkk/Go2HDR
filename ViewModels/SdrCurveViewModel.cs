@@ -104,7 +104,6 @@ public partial class SdrCurveViewModel : ObservableObject
     [RelayCommand]
     public void ApplyMinBrightness() => MinimumBrightness = PendingMinBrightness;
 
-    [RelayCommand]
     public void SaveCurve()
     {
         _saveDebounce.Stop();

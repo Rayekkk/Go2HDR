@@ -1,0 +1,125 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:v="clr-namespace:Go2HDR.Views">
+  <!-- House styles on top of WPF-UI (same look as Vader5 Hub): only what its controls do not provide. -->
+  <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+  <!-- Every scroller glides on the wheel; WPF-UI's look stays underneath. -->
+  <Style TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+    <Setter Property="v:SmoothScroll.IsEnabled" Value="True" />
+  </Style>
+
+  <Style x:Key="Icon" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style x:Key="Card" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="16" />
+  </Style>
+
+  <!-- One setting: title and description on the left, its control on the right (like Windows 11 Settings). -->
+  <Style x:Key="SettingRow" TargetType="Border" BasedOn="{StaticResource Card}">
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="Margin" Value="0,0,0,4" />
+    <Setter Property="MinHeight" Value="64" />
+  </Style>
+
+  <Style x:Key="SectionHeader" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+    <Setter Property="Margin" Value="2,20,0,8" />
+  </Style>
+
+  <Style x:Key="Secondary" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- A big reading on a stat card, in the accent colour. -->
+  <Style x:Key="Reading" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+  </Style>
+
+  <!-- Navigation rail item, as in Windows 11 Settings: icon, label, an accent pill when selected. -->
+  <Style x:Key="NavItem" TargetType="RadioButton">
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Border x:Name="Back" CornerRadius="4" Height="38" Margin="0,1" Background="Transparent">
+            <Grid>
+              <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left"
+                      Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
+              <StackPanel Orientation="Horizontal" Margin="14,0,8,0">
+                <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" Margin="0,0,14,0" />
+                <ContentPresenter VerticalAlignment="Center" />
+              </StackPanel>
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Back" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Back" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+              <Setter TargetName="Pill" Property="Visibility" Value="Visible" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="Pill" TargetType="Border">
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="10,3" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
+  </Style>
+
+  <!-- Colours of the HDR state (DashboardViewModel.HdrVisualState): active, off, unavailable. -->
+  <Style x:Key="TonePill" TargetType="Border" BasedOn="{StaticResource Pill}">
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding HdrVisualState}" Value="Inactive">
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding HdrVisualState}" Value="Unavailable">
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="ToneText" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding HdrVisualState}" Value="Inactive">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding HdrVisualState}" Value="Unavailable">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="ToneDot" TargetType="Ellipse">
+    <Setter Property="Width" Value="7" />
+    <Setter Property="Height" Value="7" />
+    <Setter Property="Margin" Value="0,0,6,0" />
+    <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding HdrVisualState}" Value="Inactive">
+        <Setter Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding HdrVisualState}" Value="Unavailable">
+        <Setter Property="Fill" Value="{DynamicResource SystemFillColorCautionBrush}" />
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+</ResourceDictionary>

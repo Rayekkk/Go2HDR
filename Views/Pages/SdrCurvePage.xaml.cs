@@ -4,7 +4,7 @@ using System.Windows.Controls;
 
 namespace Go2HDR.Views.Pages;
 
-public partial class SdrCurvePage : Page
+public partial class SdrCurvePage : UserControl
 {
     public SdrCurvePage()
     {

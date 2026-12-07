@@ -4,12 +4,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:tray="clr-namespace:Wpf.Ui.Tray.Controls;assembly=Wpf.Ui.Tray"
-    xmlns:pages="clr-namespace:Go2HDR.Views.Pages"
     Title="Go2HDR"
     Icon="pack://application:,,,/Assets/Go2HDR.ico"
     Width="1200"
-    Height="720"
-    MinWidth="900"
+    Height="780"
+    MinWidth="960"
     MinHeight="600"
     WindowStartupLocation="CenterScreen"
     ExtendsContentIntoTitleBar="True"
@@ -17,7 +16,20 @@
     StateChanged="OnStateChanged"
     Closing="OnClosing">
 
+    <!-- The title bar replaces the window's own, so the backdrop reaches the top edge. No background below it,
+         so Mica shows through the rail and the pages. -->
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Title="Go2HDR">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="pack://application:,,,/Go2HDR.png" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
+
         <tray:NotifyIcon
             x:Name="TrayIcon"
             TooltipText="Go2HDR"
@@ -26,64 +38,60 @@
             MenuOnRightClick="True">
             <tray:NotifyIcon.Menu>
                 <ContextMenu>
-                    <MenuItem Header="Open Go2HDR" Click="OnTrayOpen"/>
-                    <Separator/>
-                    <MenuItem Header="Exit" Click="OnTrayExit"/>
+                    <MenuItem Header="Open Go2HDR" Click="OnTrayOpen" />
+                    <Separator />
+                    <MenuItem Header="Exit" Click="OnTrayExit" />
                 </ContextMenu>
             </tray:NotifyIcon.Menu>
         </tray:NotifyIcon>
 
-        <ui:NavigationView
-            x:Name="RootNavigation"
-            PaneDisplayMode="Left"
-            IsBackButtonVisible="Collapsed"
-            IsPaneToggleVisible="True"
-            OpenPaneLength="240"
-            CompactPaneLength="48"
-            IsTopSeparatorVisible="False"
-            IsFooterSeparatorVisible="False"
-            FrameMargin="0"
-            Transition="FadeInWithSlide"
-            TransitionDuration="180"
-            TitleBar="{Binding ElementName=TitleBar, Mode=OneWay}">
+        <DockPanel Grid.Row="1">
+            <!-- The left rail, as in Windows 11 Settings: HDR state on top, the main switch at the bottom.
+                 DataContext: DashboardViewModel. -->
+            <DockPanel x:Name="Rail" DockPanel.Dock="Left" Width="272" Margin="12,12,8,12">
+                <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,4,0,12" Padding="14,12">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="pack://application:,,,/Go2HDR.png" Width="28" Height="28" Margin="0,0,10,0"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                            <StackPanel>
+                                <TextBlock Text="Go2HDR" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock Text="Legion Go 2" Style="{StaticResource Secondary}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <Border Style="{StaticResource TonePill}" Margin="0,10,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Style="{StaticResource ToneDot}" />
+                                <TextBlock Text="{Binding HdrStatusLabel}" Style="{StaticResource ToneText}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
 
-            <ui:NavigationView.MenuItems>
-                <ui:NavigationViewItem
-                    Content="Dashboard"
-                    TargetPageType="{x:Type pages:DashboardPage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="Home24"/>
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
+                <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Padding="14,10" Margin="0,12,0,0">
+                    <DockPanel>
+                        <ui:ToggleSwitch DockPanel.Dock="Right" VerticalAlignment="Center"
+                                         IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                         AutomationProperties.Name="Automatic adjustment" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Automatic adjustment" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <TextBlock Text="SDR white level follows brightness" Style="{StaticResource Secondary}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
 
-                <ui:NavigationViewItem
-                    Content="SDR Curve"
-                    TargetPageType="{x:Type pages:SdrCurvePage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="DataHistogram24"/>
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
-            </ui:NavigationView.MenuItems>
+                <StackPanel>
+                    <RadioButton x:Name="NavOverview" Style="{StaticResource NavItem}" Tag="&#xE80F;" Content="Overview"
+                                 GroupName="Nav" Checked="OnNavChecked" />
+                    <RadioButton x:Name="NavCurve" Style="{StaticResource NavItem}" Tag="&#xE9D2;" Content="SDR curve"
+                                 GroupName="Nav" Checked="OnNavChecked" />
+                    <Separator Margin="8,8" />
+                    <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="&#xE713;" Content="Settings"
+                                 GroupName="Nav" Checked="OnNavChecked" />
+                </StackPanel>
+            </DockPanel>
 
-            <ui:NavigationView.FooterMenuItems>
-                <ui:NavigationViewItem
-                    Content="Settings"
-                    TargetPageType="{x:Type pages:SettingsPage}">
-                    <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="Settings24"/>
-                    </ui:NavigationViewItem.Icon>
-                </ui:NavigationViewItem>
-            </ui:NavigationView.FooterMenuItems>
-
-        </ui:NavigationView>
-
-        <ui:TitleBar
-            x:Name="TitleBar"
-            Title="Go2HDR">
-            <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="pack://application:,,,/Go2HDR.png"/>
-            </ui:TitleBar.Icon>
-        </ui:TitleBar>
-
+            <ContentControl x:Name="PageHost" Focusable="False" />
+        </DockPanel>
     </Grid>
 </ui:FluentWindow>

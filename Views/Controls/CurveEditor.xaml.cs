@@ -3,7 +3,6 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -15,9 +14,6 @@ public partial class CurveEditor : UserControl
     const double PadL = 52, PadR = 16, PadT = 16, PadB = 44;
     double PlotW => Math.Max(1, ActualWidth - PadL - PadR);
     double PlotH => Math.Max(1, ActualHeight - PadT - PadB);
-
-    CurvePoint? _dragPoint;
-    bool _dragIsEndpoint;
 
     // Frozen static brushes / collections — allocated once, shared across all instances and redraws.
     private static readonly SolidColorBrush GridFaint = MakeFrozen(Color.FromArgb(40, 128, 128, 128));
@@ -68,10 +64,6 @@ public partial class CurveEditor : UserControl
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
                 (d, _) => ((CurveEditor)d).Redraw()));
 
-    public static readonly DependencyProperty IsReadOnlyProperty =
-        DependencyProperty.Register(nameof(IsReadOnly), typeof(bool), typeof(CurveEditor),
-            new PropertyMetadata(false));
-
     public static readonly DependencyProperty ShowPointsProperty =
         DependencyProperty.Register(nameof(ShowPoints), typeof(bool), typeof(CurveEditor),
             new PropertyMetadata(true, (d, _) => ((CurveEditor)d).Redraw()));
@@ -83,12 +75,6 @@ public partial class CurveEditor : UserControl
     public static readonly DependencyProperty ActivePointProperty =
         DependencyProperty.Register(nameof(ActivePoint), typeof(CurvePoint), typeof(CurveEditor),
             new PropertyMetadata(null, (d, _) => ((CurveEditor)d).Redraw()));
-
-    public bool IsReadOnly
-    {
-        get => (bool)GetValue(IsReadOnlyProperty);
-        set => SetValue(IsReadOnlyProperty, value);
-    }
 
     public bool ShowPoints
     {
@@ -120,10 +106,6 @@ public partial class CurveEditor : UserControl
         set => SetValue(ActivePointProperty, value);
     }
 
-    public event EventHandler? CurveMoved;
-    public event EventHandler<CurvePoint>? AddPointRequested;
-    public event EventHandler<CurvePoint>? RemovePointRequested;
-
     // ── Constructor ────────────────────────────────────────────────────────
 
     public CurveEditor()
@@ -135,9 +117,8 @@ public partial class CurveEditor : UserControl
 
         Loaded += (_, _) => { _redrawDebounce.Stop(); Redraw(); };
         SizeChanged += (_, _) => { _redrawDebounce.Stop(); _redrawDebounce.Start(); };
-        MainCanvas.MouseLeftButtonDown += OnCanvasMouseDown;
-        MainCanvas.MouseMove += OnCanvasMouseMove;
-        MainCanvas.MouseLeftButtonUp += OnCanvasMouseUp;
+        // The graph only shows the curve (the table edits it); a click on it clears the selection.
+        MainCanvas.MouseLeftButtonDown += (_, _) => SelectedPoint = null;
     }
 
     // ── Collection wiring ─────────────────────────────────────────────────
@@ -166,11 +147,9 @@ public partial class CurveEditor : UserControl
     }
 
     // Use debounce to coalesce multiple rapid property changes (e.g. bulk operations)
-    // into a single redraw.  During an active drag we bypass the debounce and redraw
-    // directly in OnCanvasMouseMove so feedback remains immediate.
+    // into a single redraw.
     void OnPointPropertyChanged(object? s, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (_dragPoint != null) return; // drag path redraws synchronously
         _redrawDebounce.Stop();
         _redrawDebounce.Start();
     }
@@ -182,12 +161,6 @@ public partial class CurveEditor : UserControl
     Point ToCanvas(CurvePoint p) =>
         new(PadL + (1.0 - NormB(p.Brightness)) * PlotW,
             PadT + (1.0 - p.SdrValue / 100.0) * PlotH);
-
-    (double b, double s) FromCanvas(Point cp) =>
-    (
-        Math.Clamp(MinBrightness + (1.0 - (cp.X - PadL) / PlotW) * (100.0 - MinBrightness), MinBrightness, 100),
-        Math.Clamp((1.0 - (cp.Y - PadT) / PlotH) * 100.0, 0, 100)
-    );
 
     Color Accent => TryFindResource("SystemAccentColor") is Color c ? c : Color.FromRgb(0, 120, 212);
 
@@ -371,9 +344,7 @@ public partial class CurveEditor : UserControl
 
             if (!_pointEllipses.TryGetValue(pt, out var el))
             {
-                el = new Ellipse { Cursor = Cursors.Hand, Tag = pt };
-                el.MouseLeftButtonDown += OnPointMouseDown;
-                el.MouseRightButtonDown += OnPointRightClick;
+                el = new Ellipse();
                 Panel.SetZIndex(el, 10);
                 MainCanvas.Children.Add(el);
                 _pointEllipses[pt] = el;
@@ -436,75 +407,4 @@ public partial class CurveEditor : UserControl
 
     static TextBlock MakeLabel(string text, double size) =>
         new() { Text = text, FontFamily = SegoeUI, FontSize = size };
-
-    // ── Mouse handling ─────────────────────────────────────────────────────
-
-    void OnPointMouseDown(object sender, MouseButtonEventArgs e)
-    {
-        if (sender is not FrameworkElement el || el.Tag is not CurvePoint pt) return;
-        if (IsReadOnly) { e.Handled = true; return; }
-        SelectedPoint = pt;
-        _dragPoint = pt;
-        _dragIsEndpoint = pt.Brightness <= MinBrightness || pt.Brightness >= 100;
-        Mouse.Capture(MainCanvas);
-        e.Handled = true;
-    }
-
-    void OnPointRightClick(object sender, MouseButtonEventArgs e)
-    {
-        if (IsReadOnly) return;
-        if (sender is not FrameworkElement el || el.Tag is not CurvePoint pt) return;
-        if (pt.Brightness <= MinBrightness || pt.Brightness >= 100) return;
-        RemovePointRequested?.Invoke(this, pt);
-        e.Handled = true;
-    }
-
-    void OnCanvasMouseDown(object sender, MouseButtonEventArgs e)
-    {
-        if (IsReadOnly) { SelectedPoint = null; return; }
-        if (e.ClickCount == 2 && Points != null)
-        {
-            var (b, s) = FromCanvas(e.GetPosition(MainCanvas));
-            AddPointRequested?.Invoke(this, new CurvePoint(b, s));
-        }
-        else if (e.ClickCount == 1)
-        {
-            SelectedPoint = null;
-        }
-    }
-
-    void OnCanvasMouseMove(object sender, MouseEventArgs e)
-    {
-        if (IsReadOnly) return;
-        if (_dragPoint == null || !MainCanvas.IsMouseCaptured) return;
-        var (b, s) = FromCanvas(e.GetPosition(MainCanvas));
-
-        s = Math.Round(Math.Clamp(s, 0, 100));
-
-        if (_dragIsEndpoint)
-        {
-            if (_dragPoint.Brightness >= 100) _dragPoint.SdrValue = s;
-        }
-        else
-        {
-            var sorted = Points!.Where(p => p.Brightness >= MinBrightness && p.Brightness <= 100)
-                                .OrderBy(p => p.Brightness).ToList();
-            int idx = sorted.IndexOf(_dragPoint);
-            double minB = idx > 0 ? sorted[idx - 1].Brightness + 1 : MinBrightness + 1;
-            double maxB = idx < sorted.Count - 1 ? sorted[idx + 1].Brightness - 1 : 99;
-            if (minB > maxB) return;
-            _dragPoint.Brightness = Math.Round(Math.Clamp(b, minB, maxB));
-            _dragPoint.SdrValue = s;
-        }
-
-        // Bypass debounce during drag — immediate visual feedback is needed.
-        _redrawDebounce.Stop();
-        Redraw();
-    }
-
-    void OnCanvasMouseUp(object sender, MouseButtonEventArgs e)
-    {
-        if (_dragPoint != null) { CurveMoved?.Invoke(this, EventArgs.Empty); _dragPoint = null; }
-        Mouse.Capture(null);
-    }
 }

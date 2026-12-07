@@ -12,9 +12,8 @@ obj/
 # Publish profiles (user-specific overrides)
 Properties/PublishProfiles/*.pubxml.user
 
-# Installer build output & redistributable (too large for git)
+# Installer build output (too large for git)
 Installer/Output/
-Installer/redist/*.exe
 
 # NuGet
 *.nupkg
