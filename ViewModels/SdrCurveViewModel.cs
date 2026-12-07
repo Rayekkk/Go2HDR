@@ -17,6 +17,20 @@ public partial class SdrCurveViewModel : ObservableObject
     private static readonly JsonSerializerOptions ExportJsonOptions = new() { WriteIndented = true };
     private readonly SettingsService _settings;
     private readonly DispatcherTimer _saveDebounce;
+    private const int MaximumUndoSteps = 100;
+    private Stack<CurveState> _undo = new();
+    private readonly Stack<CurveState> _redo = new();
+    // The curve as last saved: what an undo step returns to.
+    private CurveState? _committed;
+
+    // One saved curve: the minimum brightness and the SDR level of every level from it to 100.
+    private sealed record CurveState(int Minimum, double[] Values)
+    {
+        public static CurveState Of(int minimum, IEnumerable<CurvePoint> points) =>
+            new(minimum, [.. points.OrderBy(p => p.Brightness).Select(p => p.SdrValue)]);
+
+        public bool SameAs(CurveState other) => Minimum == other.Minimum && Values.SequenceEqual(other.Values);
+    }
 
     public ObservableCollection<CurvePoint> CurvePoints { get; } = [];
 
@@ -47,19 +61,28 @@ public partial class SdrCurveViewModel : ObservableObject
             _currentBrightness = currentBrightness;
 #pragma warning restore MVVMTK0034
         LoadFromSettings();
+        _committed = CurveState.Of(MinimumBrightness, CurvePoints);
     }
 
-    partial void OnIsHdrActiveChanged(bool value) => OnPropertyChanged(nameof(ActivePoint));
-    partial void OnCurrentBrightnessChanged(byte value) => OnPropertyChanged(nameof(ActivePoint));
+    partial void OnIsHdrActiveChanged(bool value) => OnActivePointChanged();
+    partial void OnCurrentBrightnessChanged(byte value) => OnActivePointChanged();
 
-    private void LoadFromSettings()
+    private void OnActivePointChanged()
+    {
+        OnPropertyChanged(nameof(ActivePoint));
+        GoToActivePointCommand.NotifyCanExecuteChanged();
+    }
+
+    private void LoadFromSettings() =>
+        ReplacePoints(Enumerable.Range(MinimumBrightness, 101 - MinimumBrightness)
+            .Select(b => new CurvePoint(b, _settings.GetSdrValue((byte)b))));
+
+    private void ReplacePoints(IEnumerable<CurvePoint> points)
     {
         foreach (var old in CurvePoints) old.PropertyChanged -= OnPointPropertyChanged;
         CurvePoints.Clear();
-
-        for (int b = MinimumBrightness; b <= 100; b++)
+        foreach (var pt in points)
         {
-            var pt = new CurvePoint(b, _settings.GetSdrValue((byte)b));
             pt.PropertyChanged += OnPointPropertyChanged;
             CurvePoints.Add(pt);
         }
@@ -69,6 +92,7 @@ public partial class SdrCurveViewModel : ObservableObject
     {
         _saveDebounce.Stop();
         _saveDebounce.Start();
+        UndoCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnMinimumBrightnessChanged(int value)
@@ -104,13 +128,83 @@ public partial class SdrCurveViewModel : ObservableObject
     [RelayCommand]
     public void ApplyMinBrightness() => MinimumBrightness = PendingMinBrightness;
 
+    // Saves the curve; the state saved before becomes one undo step, so a burst of edits (a drag, held arrow keys,
+    // clicks within the save delay) undoes as one.
     public void SaveCurve()
     {
         _saveDebounce.Stop();
+        var state = CurveState.Of(MinimumBrightness, CurvePoints);
+        if (_committed is { } previous && !previous.SameAs(state))
+        {
+            _undo.Push(previous);
+            if (_undo.Count > MaximumUndoSteps) _undo = new Stack<CurveState>(_undo.Take(MaximumUndoSteps).Reverse());
+            _redo.Clear();
+        }
+        _committed = state;
+        Persist();
+    }
+
+    private void Persist()
+    {
         _settings.Current.CurvePoints = CurvePoints.OrderBy(p => p.Brightness)
             .Select(p => new CurvePoint(p.Brightness, p.SdrValue)).ToList();
         _settings.Save();
+        UndoCommand.NotifyCanExecuteChanged();
+        RedoCommand.NotifyCanExecuteChanged();
     }
+
+    private bool CanUndo() => _undo.Count > 0 || _saveDebounce.IsEnabled;
+    private bool CanRedo() => _redo.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo()
+    {
+        // Edits still waiting for the save delay are committed first, so undo takes them back.
+        if (_saveDebounce.IsEnabled) SaveCurve();
+        if (_undo.Count == 0) return;
+        _redo.Push(_committed!);
+        Restore(_undo.Pop());
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo()
+    {
+        if (_saveDebounce.IsEnabled) SaveCurve();
+        if (_redo.Count == 0) return;
+        _undo.Push(_committed!);
+        Restore(_redo.Pop());
+    }
+
+    private void Restore(CurveState state)
+    {
+        if (state.Minimum == MinimumBrightness && state.Values.Length == CurvePoints.Count)
+        {
+            // Same levels: change the values in place, so the selection and the table's scroll stay.
+            var sorted = CurvePoints.OrderBy(p => p.Brightness).ToList();
+            for (int i = 0; i < sorted.Count; i++) sorted[i].SdrValue = state.Values[i];
+        }
+        else
+        {
+#pragma warning disable MVVMTK0034
+            _minimumBrightness = state.Minimum;
+            _pendingMinBrightness = state.Minimum;
+#pragma warning restore MVVMTK0034
+            OnPropertyChanged(nameof(MinimumBrightness));
+            OnPropertyChanged(nameof(PendingMinBrightness));
+            _settings.Current.MinimumBrightness = state.Minimum;
+            ReplacePoints(state.Values.Select((s, i) => new CurvePoint(state.Minimum + i, s)));
+            SelectedPoint = null;
+        }
+        _saveDebounce.Stop();
+        _committed = state;
+        Persist();
+        OnActivePointChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGoToActivePoint))]
+    private void GoToActivePoint() => SelectedPoint = ActivePoint;
+
+    private bool CanGoToActivePoint() => ActivePoint is not null;
 
     [RelayCommand]
     public void ResetToDefault()
@@ -240,6 +334,7 @@ public partial class SdrCurveViewModel : ObservableObject
             OnPropertyChanged(nameof(PendingMinBrightness));
             LoadFromSettings();
             SelectedPoint = null;
+            SaveCurve(); // makes the import one undo step
         }
         catch (Exception ex)
         {

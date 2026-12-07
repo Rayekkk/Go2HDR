@@ -18,94 +18,139 @@
                 <scm:SortDescription PropertyName="Brightness" Direction="Descending" />
             </CollectionViewSource.SortDescriptions>
         </CollectionViewSource>
+        <v:SameItem x:Key="SameItem" />
     </UserControl.Resources>
 
-    <!-- SDR curve: the graph, the curve's settings and one row per brightness level. -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,16,0">
-        <StackPanel Margin="20,24,20,24">
-            <TextBlock Text="SDR curve" Style="{StaticResource TitleTextBlockStyle}" />
-            <TextBlock Text="Map every brightness level to an SDR white level. Edit values in the table — the graph updates live."
-                       Style="{StaticResource Secondary}" FontSize="14" Margin="0,4,0,16" />
+    <UserControl.InputBindings>
+        <KeyBinding Modifiers="Ctrl" Key="Z" Command="{Binding UndoCommand}" />
+        <KeyBinding Modifiers="Ctrl" Key="Y" Command="{Binding RedoCommand}" />
+    </UserControl.InputBindings>
 
-            <Border Style="{StaticResource Card}" Padding="12,16,12,8">
-                <ctrl:CurveEditor Height="260"
-                                  Points="{Binding CurvePoints}"
-                                  SelectedPoint="{Binding SelectedPoint, Mode=TwoWay}"
-                                  ActivePoint="{Binding ActivePoint, Mode=OneWay}"
-                                  MinBrightness="{Binding MinimumBrightness}" />
-            </Border>
+    <!-- SDR curve: the graph and the table side by side, one selection shared by both, so the effect of an edit
+         is always in view. Only the table scrolls. -->
+    <Grid Margin="20,24,20,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-            <TextBlock Text="Curve" Style="{StaticResource SectionHeader}" />
-            <Border Style="{StaticResource SettingRow}">
-                <v:RowPanel>
-                    <ui:Button DockPanel.Dock="Right" Content="Apply" Icon="{ui:SymbolIcon Checkmark24}" Appearance="Primary"
-                               Command="{Binding ApplyMinBrightnessCommand}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    <ctrl:SdrSpinner DockPanel.Dock="Right" Width="120" VerticalAlignment="Center"
-                                     Value="{Binding PendingMinBrightness, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                     Minimum="1" Maximum="80" AutomationProperties.Name="Minimum brightness" />
-                    <TextBlock Text="&#xEC8A;" Style="{StaticResource Icon}" Margin="0,0,16,0" />
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Minimum brightness" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Text="At this brightness (%) and below, the SDR level stays at 0 (80 nits)." Style="{StaticResource Secondary}" />
-                    </StackPanel>
-                </v:RowPanel>
-            </Border>
-            <Border Style="{StaticResource SettingRow}">
-                <v:RowPanel>
-                    <ui:Button DockPanel.Dock="Right" Content="Export" Icon="{ui:SymbolIcon Save24}"
-                               Command="{Binding ExportCurveCommand}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    <ui:Button DockPanel.Dock="Right" Content="Import" Icon="{ui:SymbolIcon FolderOpen24}"
-                               Command="{Binding ImportCurveCommand}" VerticalAlignment="Center" />
-                    <TextBlock Text="&#xE8B7;" Style="{StaticResource Icon}" Margin="0,0,16,0" />
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Curve file" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Text="Save the curve to a file or load one saved earlier." Style="{StaticResource Secondary}" />
-                    </StackPanel>
-                </v:RowPanel>
-            </Border>
-            <Border Style="{StaticResource SettingRow}">
-                <v:RowPanel>
-                    <ui:Button DockPanel.Dock="Right" Content="Reset to default" Icon="{ui:SymbolIcon ArrowReset24}"
-                               Command="{Binding ResetToDefaultCommand}" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    <ui:Button DockPanel.Dock="Right" Content="Set all to 100" Icon="{ui:SymbolIcon ArrowMaximize24}"
-                               Command="{Binding SetAllTo100Command}" VerticalAlignment="Center" />
-                    <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" Margin="0,0,16,0" />
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Reset" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Text="Go back to the measured Legion Go 2 curve, or set every level to the maximum." Style="{StaticResource Secondary}" />
-                    </StackPanel>
-                </v:RowPanel>
-            </Border>
+        <v:RowPanel MinFill="160">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <ui:Button Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding UndoCommand}" Margin="0,0,4,0"
+                           ToolTip="Undo (Ctrl+Z)" AutomationProperties.Name="Undo" />
+                <ui:Button Icon="{ui:SymbolIcon ArrowRedo24}" Command="{Binding RedoCommand}" Margin="0,0,12,0"
+                           ToolTip="Redo (Ctrl+Y)" AutomationProperties.Name="Redo" />
+                <ui:Button Content="Import" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding ImportCurveCommand}" Margin="0,0,4,0" />
+                <ui:Button Content="Export" Icon="{ui:SymbolIcon Save24}" Command="{Binding ExportCurveCommand}" Margin="0,0,4,0" />
+                <ui:DropDownButton Content="Reset" Icon="{ui:SymbolIcon ArrowReset24}">
+                    <ui:DropDownButton.Flyout>
+                        <ContextMenu>
+                            <MenuItem Header="Reset to the default curve" Command="{Binding ResetToDefaultCommand}" />
+                            <MenuItem Header="Set every level to 100" Command="{Binding SetAllTo100Command}" />
+                        </ContextMenu>
+                    </ui:DropDownButton.Flyout>
+                </ui:DropDownButton>
+            </StackPanel>
+            <TextBlock Text="SDR curve" Style="{StaticResource TitleTextBlockStyle}" VerticalAlignment="Center" />
+        </v:RowPanel>
+        <TextBlock Grid.Row="1" Style="{StaticResource Secondary}" FontSize="14" Margin="0,4,0,16"
+                   Text="Map every brightness level to an SDR white level. Pick a level on the graph or in the table; drag it up or down, or use the arrow keys." />
 
-            <TextBlock Text="Levels" Style="{StaticResource SectionHeader}" />
-            <Border Style="{StaticResource Card}" Padding="0">
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="300" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource Card}" Padding="12,16,16,12">
                 <DockPanel>
-                    <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="16,10">
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <TextBlock Margin="4,8,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedPoint}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                            <Run Text="Selected: " Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run
+                                 Text="{Binding SelectedPoint.Brightness, Mode=OneWay, StringFormat={}{0:F0} %}" FontWeight="SemiBold" /><Run
+                                 Text="  →  SDR " /><Run Text="{Binding SelectedPoint.SdrValue, Mode=OneWay, StringFormat={}{0:F0}}" FontWeight="SemiBold" /><Run
+                                 Text="  ·  " Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run
+                                 Text="{Binding SelectedPoint.Nits, Mode=OneWay, StringFormat={}{0} nits}" />
+                        </TextBlock>
+                        <TextBlock Margin="4,8,0,0" Text="Nothing selected — click the graph or a row.">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Secondary}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedPoint}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <v:RowPanel Margin="4,12,0,0" MinFill="200">
+                            <ui:Button DockPanel.Dock="Right" Content="Go to current brightness" Icon="{ui:SymbolIcon Target24}"
+                                       Command="{Binding GoToActivePointCommand}" VerticalAlignment="Center"
+                                       ToolTip="Select the level the screen is at now (while HDR is on)" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Min. brightness" Style="{StaticResource Secondary}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                           ToolTip="At this brightness (%) and below, the SDR level stays at 0 (80 nits)." />
+                                <ctrl:SdrSpinner Width="96" VerticalAlignment="Center"
+                                                 Value="{Binding PendingMinBrightness, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 Minimum="1" Maximum="80" AutomationProperties.Name="Minimum brightness" />
+                                <ui:Button Content="Apply" Command="{Binding ApplyMinBrightnessCommand}" Margin="6,0,0,0" />
+                            </StackPanel>
+                        </v:RowPanel>
+                    </StackPanel>
+
+                    <ctrl:CurveEditor CanEdit="True" LevelAxis="True" MinHeight="200"
+                                      Points="{Binding CurvePoints}"
+                                      SelectedPoint="{Binding SelectedPoint, Mode=TwoWay}"
+                                      ActivePoint="{Binding ActivePoint, Mode=OneWay}"
+                                      MinBrightness="{Binding MinimumBrightness}"
+                                      AutomationProperties.Name="SDR curve graph" />
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="16,10,20,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="64" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="72" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Brightness (%)" Style="{StaticResource Secondary}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                            <TextBlock Text="Bright." Style="{StaticResource Secondary}" FontWeight="SemiBold" />
                             <TextBlock Grid.Column="1" Text="SDR level" Style="{StaticResource Secondary}" FontWeight="SemiBold" />
-                            <TextBlock Grid.Column="2" Text="Luminance (nits)" Style="{StaticResource Secondary}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="Nits" Style="{StaticResource Secondary}" FontWeight="SemiBold" HorizontalAlignment="Right" />
                         </Grid>
                     </Border>
 
-                    <!-- The page scrolls, not the list: every row is laid out (about 50 of them). -->
-                    <ListBox ItemsSource="{Binding Source={StaticResource PointsDesc}}"
+                    <!-- Only the visible rows are built; the list scrolls on its own and follows the selection. -->
+                    <ListBox x:Name="Levels"
+                             ItemsSource="{Binding Source={StaticResource PointsDesc}}"
                              SelectedItem="{Binding SelectedPoint, Mode=TwoWay}"
-                             ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                             SelectionChanged="OnLevelSelected"
+                             VirtualizingPanel.VirtualizationMode="Recycling"
+                             VirtualizingPanel.ScrollUnit="Pixel"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             BorderThickness="0" Background="Transparent" Padding="0"
+                             BorderThickness="0" Background="Transparent" Padding="0,2"
                              HorizontalContentAlignment="Stretch"
                              AutomationProperties.Name="Curve levels">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                                <Setter Property="Padding" Value="16,4" />
+                                <Setter Property="Padding" Value="12,2" />
                                 <Setter Property="Margin" Value="4,1" />
-                                <Setter Property="MinHeight" Value="38" />
+                                <Setter Property="MinHeight" Value="34" />
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                             </Style>
                         </ListBox.ItemContainerStyle>
@@ -113,21 +158,53 @@
                             <DataTemplate DataType="{x:Type models:CurvePoint}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="64" />
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="72" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding Brightness, StringFormat={}{0:F0}}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    <ctrl:SdrSpinner Grid.Column="1" Value="{Binding SdrValue, Mode=TwoWay}" Margin="0,1,8,1" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <!-- The level the screen is at now. -->
+                                        <Ellipse Width="7" Height="7" Margin="0,0,6,0" Fill="{DynamicResource SystemFillColorSuccessBrush}"
+                                                 ToolTip="Current screen brightness">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Visibility" Value="Hidden" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Value="True">
+                                                            <DataTrigger.Binding>
+                                                                <MultiBinding Converter="{StaticResource SameItem}">
+                                                                    <Binding />
+                                                                    <Binding Path="DataContext.ActivePoint" RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                                                                </MultiBinding>
+                                                            </DataTrigger.Binding>
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <TextBlock Text="{Binding Brightness, StringFormat={}{0:F0}}" />
+                                    </StackPanel>
+                                    <!-- Only the selected row gets the editable field; the others stay plain text. -->
+                                    <TextBlock x:Name="LevelText" Grid.Column="1" Text="{Binding SdrValue, StringFormat={}{0:F0}}"
+                                               VerticalAlignment="Center" Margin="11,0,0,0" />
+                                    <ctrl:SdrSpinner x:Name="LevelSpinner" Grid.Column="1" Value="{Binding SdrValue, Mode=TwoWay}"
+                                                     Margin="0,1,4,1" Visibility="Collapsed" />
                                     <TextBlock Grid.Column="2" Text="{Binding Nits, StringFormat={}{0} nits}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                        <Setter TargetName="LevelText" Property="Visibility" Value="Collapsed" />
+                                        <Setter TargetName="LevelSpinner" Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </DockPanel>
             </Border>
-        </StackPanel>
-    </ScrollViewer>
+        </Grid>
+    </Grid>
 </UserControl>

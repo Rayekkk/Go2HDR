@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -49,6 +50,10 @@ public partial class CurveEditor : UserControl
 
     // Point Ellipses — pooled by CurvePoint to avoid recreation every Redraw.
     private readonly Dictionary<CurvePoint, Ellipse> _pointEllipses = [];
+
+    // Guide line and label for the level under the pointer (CanEdit only).
+    private Line? _hoverLine;
+    private TextBlock? _hoverLabel;
 
     // Single overlay ring that tracks the live-brightness ActivePoint.
     private Ellipse? _activeRing;
@@ -117,9 +122,112 @@ public partial class CurveEditor : UserControl
 
         Loaded += (_, _) => { _redrawDebounce.Stop(); Redraw(); };
         SizeChanged += (_, _) => { _redrawDebounce.Stop(); _redrawDebounce.Start(); };
-        // The graph only shows the curve (the table edits it); a click on it clears the selection.
-        MainCanvas.MouseLeftButtonDown += (_, _) => SelectedPoint = null;
+        MainCanvas.MouseLeftButtonDown += OnCanvasMouseDown;
+        MainCanvas.MouseMove += OnCanvasMouseMove;
+        MainCanvas.MouseLeftButtonUp += (_, _) => MainCanvas.ReleaseMouseCapture();
+        MainCanvas.LostMouseCapture += (_, _) => _dragging = false;
+        MainCanvas.MouseLeave += (_, _) => SetHover(null);
     }
+
+    // ── Editing (only with CanEdit) ────────────────────────────────────────
+    // Every brightness level has its own point, so editing moves a point up or down only: a click selects the
+    // level under the pointer, dragging up or down sets its SDR level, and the arrow keys step through both.
+
+    public static readonly DependencyProperty CanEditProperty =
+        DependencyProperty.Register(nameof(CanEdit), typeof(bool), typeof(CurveEditor),
+            new PropertyMetadata(false, (d, e) =>
+            {
+                var ed = (CurveEditor)d;
+                ed.Focusable = (bool)e.NewValue;
+                ed.Cursor = (bool)e.NewValue ? Cursors.SizeNS : null;
+            }));
+
+    public bool CanEdit
+    {
+        get => (bool)GetValue(CanEditProperty);
+        set => SetValue(CanEditProperty, value);
+    }
+
+    // The vertical axis in SDR levels (0-100, what the table edits) instead of nits.
+    public static readonly DependencyProperty LevelAxisProperty =
+        DependencyProperty.Register(nameof(LevelAxis), typeof(bool), typeof(CurveEditor),
+            new PropertyMetadata(false, (d, _) => ((CurveEditor)d).Redraw()));
+
+    public bool LevelAxis
+    {
+        get => (bool)GetValue(LevelAxisProperty);
+        set => SetValue(LevelAxisProperty, value);
+    }
+
+    double _pressY;
+    bool _dragging;
+    // The level under the pointer while it is over the graph and not dragging.
+    CurvePoint? _hover;
+
+    void OnCanvasMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!CanEdit) return;
+        Focus();
+        Point at = e.GetPosition(MainCanvas);
+        SelectedPoint = NearestPoint(at.X);
+        if (SelectedPoint is null) return;
+        _pressY = at.Y;
+        _dragging = false;
+        MainCanvas.CaptureMouse();
+        e.Handled = true;
+    }
+
+    void OnCanvasMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!CanEdit) return;
+        if (!MainCanvas.IsMouseCaptured)
+        {
+            SetHover(NearestPoint(e.GetPosition(MainCanvas).X));
+            return;
+        }
+        if (SelectedPoint is not { } point) return;
+        SetHover(null);
+        double y = e.GetPosition(MainCanvas).Y;
+        // A plain click only selects; the value changes once the pointer has really moved.
+        if (!_dragging && Math.Abs(y - _pressY) < SystemParameters.MinimumVerticalDragDistance) return;
+        _dragging = true;
+        point.SdrValue = Math.Round(Math.Clamp((1.0 - (y - PadT) / PlotH) * 100.0, 0, 100));
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!CanEdit || Points is not { Count: > 0 } points) return;
+        var sorted = points.OrderBy(p => p.Brightness).ToList();
+        int i = SelectedPoint is null ? -1 : sorted.IndexOf(SelectedPoint);
+        int step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 5 : 1;
+        switch (e.Key)
+        {
+            // The axis runs from 100 % on the left to the minimum on the right.
+            case Key.Left:
+                SelectedPoint = i < 0 ? ActivePoint ?? sorted[^1] : sorted[Math.Min(i + 1, sorted.Count - 1)];
+                break;
+            case Key.Right:
+                SelectedPoint = i < 0 ? ActivePoint ?? sorted[0] : sorted[Math.Max(i - 1, 0)];
+                break;
+            case Key.Up or Key.Down when SelectedPoint is { } point:
+                point.SdrValue = Math.Clamp(point.SdrValue + (e.Key == Key.Up ? step : -step), 0, 100);
+                break;
+            default:
+                return;
+        }
+        e.Handled = true;
+    }
+
+    void SetHover(CurvePoint? point)
+    {
+        if (_hover == point) return;
+        _hover = point;
+        Redraw();
+    }
+
+    CurvePoint? NearestPoint(double x) =>
+        Points?.Where(p => p.Brightness >= MinBrightness).MinBy(p => Math.Abs(ToCanvas(p).X - x));
 
     // ── Collection wiring ─────────────────────────────────────────────────
 
@@ -282,6 +390,15 @@ public partial class CurveEditor : UserControl
         Panel.SetZIndex(_activeRing, 11);
         MainCanvas.Children.Add(_activeRing);
 
+        _hoverLine = new Line { IsHitTestVisible = false, StrokeThickness = 1, Visibility = Visibility.Collapsed };
+        Panel.SetZIndex(_hoverLine, 1);
+        MainCanvas.Children.Add(_hoverLine);
+        _hoverLabel = MakeLabel("", 11);
+        _hoverLabel.IsHitTestVisible = false;
+        _hoverLabel.Visibility = Visibility.Collapsed;
+        Panel.SetZIndex(_hoverLabel, 12);
+        MainCanvas.Children.Add(_hoverLabel);
+
         _persistentElementsReady = true;
     }
 
@@ -322,8 +439,11 @@ public partial class CurveEditor : UserControl
     // Reuses pooled Ellipses; creates or removes only when the visible set changes.
     void UpdatePoints(List<CurvePoint>? visible)
     {
-        var visibleSet = (visible != null && ShowPoints)
-            ? new HashSet<CurvePoint>(visible) : [];
+        // Editing shows only the selected level and the one under the pointer, so the curve itself stays readable.
+        var visibleSet = visible == null || !ShowPoints ? []
+            : CanEdit ? new HashSet<CurvePoint>(new[] { SelectedPoint, _hover }.OfType<CurvePoint>().Where(visible.Contains))
+            : new HashSet<CurvePoint>(visible);
+        UpdateHover(visible);
 
         // Remove ellipses for points that are no longer visible / shown.
         var toRemove = _pointEllipses.Keys.Where(k => !visibleSet.Contains(k)).ToList();
@@ -336,10 +456,10 @@ public partial class CurveEditor : UserControl
         if (visibleSet.Count == 0) return;
 
         var ab = AccentBrush();
-        foreach (var pt in visible!)
+        foreach (var pt in visibleSet)
         {
             bool selected = pt == SelectedPoint;
-            double r = selected ? 9 : 7;
+            double r = selected ? 7 : 5;
             var cp = ToCanvas(pt);
 
             if (!_pointEllipses.TryGetValue(pt, out var el))
@@ -354,11 +474,35 @@ public partial class CurveEditor : UserControl
             el.Height = r * 2;
             el.Fill = selected ? ab : Brushes.White;
             el.Stroke = ab;
-            el.StrokeThickness = selected ? 3 : 2;
-            el.ToolTip = $"Brightness: {(int)pt.Brightness}%   SDR: {(int)pt.SdrValue}   ({pt.Nits} nits)";
+            el.StrokeThickness = 2;
             Canvas.SetLeft(el, cp.X - r);
             Canvas.SetTop(el, cp.Y - r);
         }
+    }
+
+    void UpdateHover(List<CurvePoint>? visible)
+    {
+        if (_hover is not { } pt || visible?.Contains(pt) != true)
+        {
+            _hoverLine!.Visibility = Visibility.Collapsed;
+            _hoverLabel!.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var cp = ToCanvas(pt);
+        _hoverLine!.X1 = _hoverLine.X2 = cp.X;
+        _hoverLine.Y1 = PadT;
+        _hoverLine.Y2 = PadT + PlotH;
+        _hoverLine.Stroke = GridMedium;
+        _hoverLine.Visibility = Visibility.Visible;
+
+        _hoverLabel!.Text = $"{(int)pt.Brightness}% \u00b7 {(int)pt.SdrValue}";
+        _hoverLabel.Foreground = (Brush)(TryFindResource("TextFillColorPrimaryBrush") ?? Brushes.White);
+        // Beside the guide, on the side with room, above the curve.
+        double width = _hoverLabel.Text.Length * 6.5;
+        double x = cp.X + 8 + width > PadL + PlotW ? cp.X - 8 - width : cp.X + 8;
+        Canvas.SetLeft(_hoverLabel, x);
+        Canvas.SetTop(_hoverLabel, Math.Max(PadT, cp.Y - 24));
+        _hoverLabel.Visibility = Visibility.Visible;
     }
 
     void UpdateAxisLabels()
@@ -387,8 +531,7 @@ public partial class CurveEditor : UserControl
         for (int i = 0; i <= 5; i++)
         {
             int sdr = i * 20;
-            int nits = 80 + sdr * 4;
-            string text = $"{nits}";
+            string text = LevelAxis ? $"{sdr}" : $"{80 + sdr * 4}";
             double canvasY = PadT + (1.0 - sdr / 100.0) * PlotH;
             var tb = _yLabels![i];
             tb.Text = text; tb.Foreground = fg;
@@ -400,7 +543,8 @@ public partial class CurveEditor : UserControl
         Canvas.SetLeft(_xTitle, PadL + PlotW / 2 - _xTitle.Text.Length * 6.3 / 2);
         Canvas.SetTop(_xTitle, PadT + PlotH + 22);
 
-        _yTitle!.Foreground = fg;
+        _yTitle!.Text = LevelAxis ? "SDR level" : "Nits";
+        _yTitle.Foreground = fg;
         Canvas.SetLeft(_yTitle, 2);
         Canvas.SetTop(_yTitle, PadT + PlotH / 2 + _yTitle.Text.Length * 6.3 / 2);
     }
