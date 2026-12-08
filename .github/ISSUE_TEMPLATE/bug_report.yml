@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in the app does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please check the README (Troubleshooting) and the open issues first.
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Press Win+R, type `winver` and copy the first line.
+      placeholder: "Windows 11 24H2 (26100.4061)"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown in the app's settings or About page, or in the name of the installer you used.
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Device or controller
+      description: The device or controller the problem is about, with its firmware version if the app shows it.
+      placeholder: "Legion Go 2 / Vader 5 Pro, firmware 7.1.4.1 / G7 Pro on the dock"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Change ...
+        3. Start a game ...
+  - type: textarea
+    id: logs
+    attributes:
+      label: Diagnostics file or logs
+      description: >-
+        If the app can save a diagnostics file (see its README, Troubleshooting), drop it here. Check it for
+        anything you do not want to share.
