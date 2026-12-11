@@ -1,168 +1,84 @@
-<div align="center">
-  <img src="Go2HDR.png" width="96" alt="Go2HDR"/>
-  <h1>Go2HDR</h1>
-  <p>Automatic SDR white level compensation for HDR displays on Lenovo Legion Go 2</p>
+<p><img src="docs/banner.png" alt="Go2HDR: Automatic SDR white level on Legion Go 2" width="100%"></p>
 
-  ![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square)
-  ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square)
-  ![License](https://img.shields.io/badge/license-MIT-22C55E?style=flat-square)
+<div align="center">
+
+[![Release](https://img.shields.io/github/v/release/Rayekkk/Go2HDR?label=release&style=flat-square&logoColor=white&logo=github&color=C2410C)](https://github.com/Rayekkk/Go2HDR/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Rayekkk/Go2HDR/total?label=downloads&style=flat-square&logoColor=white&color=15803D&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTkgMmg2djhoNWwtOCA4LTgtOGg1ek0zIDIwaDE4djJIM3oiLz48L3N2Zz4%3D)](https://github.com/Rayekkk/Go2HDR/releases)
+[![Last commit](https://img.shields.io/github/last-commit/Rayekkk/Go2HDR?label=last%20commit&style=flat-square&logoColor=white&logo=git&color=0969DA)](https://github.com/Rayekkk/Go2HDR/commits/main)
+[![License](https://img.shields.io/github/license/Rayekkk/Go2HDR?label=license&style=flat-square&logoColor=white&logo=opensourceinitiative&color=9A6700)](LICENSE)<br>
+[![Tested on](https://img.shields.io/badge/tested_on-Legion_Go_2-6E40C9?style=flat-square&logoColor=white&logo=lenovo)](#requirements)
+[![Windows 11 24H2 or newer](https://img.shields.io/badge/Windows-11_24H2%2B-0E7490?style=flat-square&logoColor=white&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTIgMmg5djlIMnpNMTMgMmg5djloLTl6TTIgMTNoOXY5SDJ6TTEzIDEzaDl2OWgtOXoiLz48L3N2Zz4%3D)](#requirements)
+
+**Windows app for the Lenovo Legion Go 2 that keeps SDR content looking right in HDR.** It moves Windows' SDR white level with the screen brightness, along a curve you can tune, and leaves the display alone while HDR is off.
+
+[Features](#features) · [Requirements](#requirements) · [Installation](#installation) · [Quick start](#quick-start) · [Common problems](#common-problems) · **[Full guide](docs/GUIDE.md)**
+
 </div>
 
----
+<table>
+<tr>
+<td align="center" width="50%"><a href="Screenshots/Go2HDR.png"><img src="Screenshots/Go2HDR.png" alt="Dashboard in Go2HDR 2.0: HDR state, screen brightness, SDR white level, luminance and the active curve"></a><br><a href="docs/GUIDE.md#dashboard">Dashboard</a></td>
+<td align="center" width="50%"><a href="Screenshots/Go2HDR_CurveEditor.png"><img src="Screenshots/Go2HDR_CurveEditor.png" alt="SDR Curve in Go2HDR 2.0: the curve preview and the table of brightness, SDR level and luminance"></a><br><a href="docs/GUIDE.md#sdr-curve">SDR Curve</a></td>
+</tr>
+</table>
 
-## The Problem
-
-When HDR is enabled on the Lenovo Legion Go 2, SDR content (most games, apps, the Windows desktop) can appear washed out or incorrectly bright. This happens because Windows does not automatically adjust the **SDR white level** to match the display's current brightness setting — the value stays fixed while brightness can be anywhere from 0 to 100 %.
-
-## What Go2HDR Does
-
-Go2HDR runs in the background and continuously monitors your screen brightness. Whenever HDR is active and brightness changes, it immediately applies the correct SDR white level via the Windows **DisplayConfig API** — keeping SDR content looking natural at every brightness level, with no manual interaction required.
-
----
+<sub>Pictures from version 2.0. What changed since then is in the [guide](docs/GUIDE.md#using-go2hdr).</sub>
 
 ## Features
 
-- **Automatic SDR adjustment** — reacts to HDR activation and brightness changes in real time
-- **Custom brightness-to-SDR curve** — tune the mapping precisely to your display and preference
-- **Import / Export curve** — save and restore custom SDR curves as JSON presets
-- **Live dashboard** — shows current brightness, SDR level, and luminance at a glance
-- **Update notifications** — optional startup check; shows a Windows toast and a dashboard banner when a new version is available
-- **System tray** — runs quietly in the background; double-click the tray icon to restore
-- **Autostart with Windows** — optional, toggled from the Settings page
-- **Minimize to tray** — closing the window keeps it running; fully exits from the tray menu
-- **Fluent design UI** — built with WPF-UI 4.3, respects your Windows accent colour and theme
-
----
-
-## Screenshots
-<div align="center">
-  <img src="Screenshots/Go2HDR.png" width="960" alt="Go2HDR_Main"/>
-  <img src="Screenshots/Go2HDR_CurveEditor.png" width="960" alt="Go2HDR_CurveEditor.png"/>
-  <img src="Screenshots/Go2HDR_Settings.png" width="960" alt="Go2HDR_Settings.png"/>
-</div>
-
-
----
+- **[Automatic SDR level](docs/GUIDE.md#using-go2hdr):** follows HDR and every brightness change, with no manual step.
+- **[Your own curve](docs/GUIDE.md#sdr-curve):** one SDR level for every brightness, on a graph and in a table.
+- **[Import and export](docs/GUIDE.md#sdr-curve):** save the curve to a JSON file and load it on another device.
+- **[Live dashboard](docs/GUIDE.md#dashboard):** brightness, SDR level and luminance at a glance.
+- **[Runs in the tray](docs/GUIDE.md#settings):** starts with Windows, also in the Xbox full screen experience.
+- **[Update check](docs/GUIDE.md#updates):** optional, with a notification and a banner on the dashboard.
 
 ## Requirements
 
-| | |
+| Requirement | Details |
 |---|---|
-| **Device** | Lenovo Legion Go 2 |
-| **OS** | Windows 10 version 1903 or later; Windows 11 recommended |
-| **Runtime** | .NET 10 is bundled — no separate installation required |
-| **Architecture** | x64 |
+| **System** | Windows 11 24H2 or newer, x64 |
+| **Device** | **Lenovo Legion Go 2**, with **Use HDR** switched on for the built-in screen |
+| **Installed by Setup** | The Visual C++ 2022 runtime, only when missing. .NET 10 is bundled |
 
----
+Tested on my Legion Go 2. Other devices with an HDR screen have not been tested. [What was tested](docs/GUIDE.md#what-was-tested).
 
 ## Installation
 
-### Installer (recommended)
+1. Download `Go2HDR-Setup-<version>.exe` from [Releases](https://github.com/Rayekkk/Go2HDR/releases/latest).
+2. Run it and follow Setup. It needs administrator rights once, to install to `C:\Program Files\Go2HDR`, and closes a running Go2HDR if needed.
+3. Open **Go2HDR** from the Start menu.
 
-1. Download `Go2HDR-Setup-x.x.x.exe` from the [Releases](../../releases) page.
-2. Run the installer — it will:
-   - install Go2HDR to `C:\Program Files\Go2HDR\`
-   - create a Start Menu shortcut
-   - optionally create a Desktop shortcut
-   - install the Visual C++ 2022 runtime if not already present
-   - close any running instance automatically if needed
+Setup is not code-signed, so Windows SmartScreen may warn on the first run: choose **More info → Run anyway**.
 
-### Portable
+### Updating and uninstalling
 
-Download and run `Go2HDR.exe` directly from the [Releases](../../releases) page. No installation needed, but autostart and uninstall require the installer version.
+- **Update:** when **Settings → Check for Updates** or the dashboard banner shows a new version, choose **Open release page** and run the new Setup. Your curve and settings stay.
+- **Uninstall:** remove **Go2HDR** in Windows **Settings → Apps**. Your curve and settings in `%LOCALAPPDATA%\Go2HDR` [stay](docs/GUIDE.md#uninstalling).
 
----
+## Quick start
 
-## Building from Source
+1. Switch **Use HDR** on for the built-in screen in **Settings → System → Display**.
+2. Open **Go2HDR**. The **Dashboard** shows that HDR is active and the switch at the top is on.
+3. Move the brightness slider: the **Dashboard** shows the SDR white level and the luminance it gives.
+4. If SDR looks too bright or too dim at some brightness, change that row in **SDR Curve**.
+5. Turn on **Start with Windows** in **Settings**.
 
-### Prerequisites
+## Common problems
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-- Windows 10 / 11
+| What you see | What to do |
+|---|---|
+| The Dashboard shows HDR as not active | Switch **Use HDR** on for the built-in screen |
+| The SDR level does not change | Check that the switch at the top of the **Dashboard** is on |
+| Windows' own SDR brightness slider moves by itself | That is Go2HDR at work. Turn the automatic adjustment off to set it by hand |
+| Go2HDR keeps running after closing the window | **Minimize to Tray** is on. **Exit** in the tray icon's menu closes it |
 
-### Build
+More answers are in the [full guide](docs/GUIDE.md#troubleshooting). Still stuck? [Open an issue](https://github.com/Rayekkk/Go2HDR/issues) with the version and attach `crash.log` from `%LOCALAPPDATA%\Go2HDR` if it exists.
 
-```powershell
-git clone https://github.com/Rayekkk/Go2HDR
-cd Go2HDR
-dotnet build -c Release
-```
+## AI disclosure
 
-### Build the installer
+Most of this code was written by AI. What I tested, and what I haven't, is listed under [Requirements](#requirements), and every release is in the [changelog](CHANGELOG.md). I'm an IT engineer, I know what this code does, and I run it on my own hardware. Bugs are on me, not the AI.
 
-1. Install [Inno Setup 6](https://jrsoftware.org/isinfo.php)
-2. Download [`VC_redist.x64.exe`](https://aka.ms/vs/17/release/vc_redist.x64.exe) into `Installer\redist\`
-3. Run the build script:
+## About this project
 
-```powershell
-.\build-installer.ps1
-```
-
-The installer will appear in `Installer\Output\`.
-
----
-
-## How It Works
-
-### SDR white level
-
-Windows exposes the SDR white level through `DisplayConfigSetDeviceInfo` with the `DC_SET_SDR_WHITE_LEVEL` request. The raw value passed to the API is calculated as:
-
-```
-nits   = 80 + sdrLevel × 4
-raw    = nits × 1000 / 80
-```
-
-Where `sdrLevel` is a 0–100 value read from the user-configured brightness curve.
-
-### Brightness detection
-
-Screen brightness changes are detected via WMI (`WmiMonitorBrightness`). An event watcher fires immediately when the display driver reports a change — no polling delay.
-
-### HDR state detection
-
-HDR activation is detected instantly via Windows display messages — no polling timer is involved. The app hooks `WM_DISPLAYCHANGE`, which Windows broadcasts whenever the display configuration changes (HDR on/off, resolution change, new monitor). When waking from sleep, `WM_POWERBROADCAST` (`PBT_APMRESUMEAUTOMATIC`) triggers a re-check after a short delay to allow the driver to reinitialise. When the app starts with HDR already active, the SDR level is applied immediately.
-
-### Brightness curve
-
-The SDR Curve page lets you define a piecewise linear mapping from screen brightness (%) to SDR level (0–100). The table is editable row by row; the graph updates live as you type. Changes are auto-saved.
-
----
-
-## Project Structure
-
-```
-Go2HDR/
-├── Assets/                  Icons and images
-├── Converters/              WPF value converters
-├── Installer/               Inno Setup script and build output
-│   └── redist/              Place VC_redist.x64.exe here (not tracked by git)
-├── Models/                  AppSettings, CurvePoint
-├── Properties/PublishProfiles/  dotnet publish profile (win-x64)
-├── Services/
-│   ├── AutostartService     Windows registry autostart
-│   ├── BrightnessService    WMI brightness watcher
-│   ├── DisplayConfigService DisplayConfig P/Invoke (HDR detection + SDR apply)
-│   ├── HdrService           Coordinator: WM_DISPLAYCHANGE events, SDR refresh
-│   ├── NotificationService  Windows toast notifications (AUMID + WinRT)
-│   ├── SettingsService      JSON persistence + curve interpolation
-│   └── UpdateService        GitHub releases update check
-├── ViewModels/              MVVM ViewModels (CommunityToolkit.Mvvm)
-├── Views/
-│   ├── Controls/CurveEditor Interactive canvas curve editor
-│   └── Pages/               Dashboard, SDR Curve, Settings pages
-├── build-installer.ps1      Build script: dotnet publish → Inno Setup
-└── Go2HDR.csproj
-```
-
----
-
-## Contributing
-
-Pull requests are welcome. For significant changes, please open an issue first to discuss what you'd like to change.
-
----
-
-## License
-
-[MIT](LICENSE)
+Released under the [MIT](LICENSE) license. Thanks to the [people and projects](docs/GUIDE.md#credits) it builds on. Not affiliated with or endorsed by Lenovo or Microsoft.
