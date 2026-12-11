@@ -1,0 +1,21 @@
+name: Feature request
+description: An idea for something new or a change to how something works.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: The goal or the problem, not only the solution. "I want to ... but now I have to ..."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Your idea of the solution, if you have one.
+  - type: input
+    id: hardware
+    attributes:
+      label: Device or controller and Windows version
+      placeholder: "Vader 5 Pro, Windows 11 24H2"
